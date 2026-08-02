@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprehensive Project Report: HR Attrition Prediction</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 0 20px;
+            background-color: #f9f9f9;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 60px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #2980b9;
+            margin-top: 30px;
+        }
+        h3 {
+            color: #16a085;
+        }
+        p {
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        .highlight {
+            background-color: #e8f4f8;
+            padding: 15px;
+            border-left: 4px solid #3498db;
+            margin-bottom: 20px;
+        }
+        .warning {
+            background-color: #fdf2e9;
+            padding: 15px;
+            border-left: 4px solid #e67e22;
+            margin-bottom: 20px;
+        }
+        img {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin: 20px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .image-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        code {
+            background-color: #f4f4f4;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-family: monospace;
+            color: #c0392b;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>HR Employee Attrition Prediction: End-to-End Analysis</h1>
+    <p><em>Elaborate Methodology and Results</em></p>
+
+    <div class="highlight">
+        <strong>Executive Summary:</strong> I successfully built an end-to-end machine learning pipeline capable of predicting employee attrition using the IBM HR Analytics dataset. Taking full individual ownership of the project, I transitioned through exploratory data analysis, rigorous feature engineering, class balancing via SMOTE, algorithm training, and threshold optimization, ultimately generating a targeted "Attrition Risk Hitlist" alongside actionable business strategies.
+    </div>
+
+    <h2>1. The Problem Context</h2>
+    <p>Employee turnover costs organizations significant amounts of capital in recruitment, training, and lost productivity. My goal was to identify <strong>which active employees are at the highest attrition risk</strong> and <strong>why</strong>, allowing HR to intervene proactively rather than reacting to a resignation letter.</p>
+    <p>The dataset provided was highly imbalanced: out of 1,470 total employees, only 237 (~16%) actually quit. This required specialized machine learning techniques to prevent the models from simply guessing "No" for everyone and achieving an artificially high accuracy.</p>
+
+    <h2>2. Exploratory Data Analysis (EDA)</h2>
+    <p>Before modeling, I explored the raw data to understand the underlying distributions and relationships.</p>
+    <div class="image-grid">
+        <div>
+            <h3>Age vs. Attrition</h3>
+            <p>Younger employees tend to leave much more frequently. Notice the pronounced red cluster (Attrited) skewing heavily towards the mid-to-late 20s.</p>
+            <img src="../analysis/plots/07_bivariate_age_attrition.png" alt="Age vs Attrition">
+        </div>
+        <div>
+            <h3>Age vs. Income</h3>
+            <p>A stark visual showing that attrition (red points) clusters heavily at lower salary brackets, regardless of age, but specifically dense among young, lower-paid staff.</p>
+            <img src="../analysis/plots/10_bivariate_age_income.png" alt="Age vs Income">
+        </div>
+    </div>
+
+    <h2>3. Data Preparation & Feature Engineering</h2>
+    <p>The raw dataset required significant transformation before modeling, which I executed step-by-step:</p>
+    <ul>
+        <li><strong>Zero-Variance Removal:</strong> I dropped columns like <code>EmployeeCount</code> and <code>Over18</code> because every single employee had the exact same value.</li>
+        <li><strong>Log Transformation:</strong> I applied <code>log()</code> to <code>MonthlyIncome</code> to fix extreme skewness and normalize the distribution.</li>
+        <li><strong>Multicollinearity Handling:</strong> I dropped highly correlated features (e.g., dropping <code>JobLevel</code> which was perfectly correlated with <code>MonthlyIncome</code>, and dropping <code>YearsWithCurrManager</code>).</li>
+        <li><strong>One-Hot Encoding:</strong> I converted all text/categorical variables (like Department, JobRole, MaritalStatus) into numerical 0/1 columns using <code>fastDummies</code>.</li>
+    </ul>
+
+    <h2>4. The Data Leakage Trap & SMOTE</h2>
+    <div class="warning">
+        <strong>Critical Architectural Decision:</strong> To handle the 16% class imbalance, I used SMOTE (Synthetic Minority Over-sampling Technique). However, applying SMOTE to the <em>entire</em> dataset would cause <strong>Data Leakage</strong>—the model would train on synthetic data and then be tested on that exact same synthetic data, giving me a false sense of success.
+    </div>
+    <p>To solve this, I explicitly enforced a strict <strong>80/20 Train-Test split BEFORE applying SMOTE</strong>. I generated synthetic examples of employees who quit <em>only</em> inside the 80% Training bucket. The 20% Test bucket remained completely natural and untouched, ensuring my final evaluation metrics reflected true real-world performance.</p>
+
+    <h2>5. Model Training & Threshold Tuning</h2>
+    <p>I trained three separate algorithms: Logistic Regression, Random Forest, and XGBoost. By default, classification algorithms flag someone as an attrition risk if the probability crosses 50%. However, because attrition is a rare event, a 50% threshold missed too many people.</p>
+    
+    <p>To fix this, I built a custom <strong>Threshold Tuning script</strong> that tested every possible threshold from 5% to 95% to find the exact mathematical point that maximized the <strong>F1-Score</strong> (the perfect balance between Precision and Sensitivity). I discovered that setting a <strong>10% probability threshold for XGBoost</strong> yielded the absolute best results.</p>
+    
+    <img src="figures/threshold_tuning.png" alt="Threshold Tuning">
+
+    <h2>6. Model Evaluation</h2>
+    <p>Evaluating the models on the untouched 20% Test Set proved the efficacy of my pipeline.</p>
+    
+    <div class="image-grid">
+        <div>
+            <h3>Confusion Matrices</h3>
+            <p>XGBoost (with my tuned 10% threshold) managed to catch a significant portion of true attrition risks (Sensitivity) while keeping False Positives highly manageable.</p>
+            <img src="figures/confusion_matrices.png" alt="Confusion Matrices">
+        </div>
+        <div>
+            <h3>ROC Curves & AUC</h3>
+            <p>The ROC curves demonstrate that XGBoost possessed the highest Area Under the Curve (AUC), meaning it was the most capable of mathematically distinguishing between an employee who will stay and one who will leave.</p>
+            <img src="figures/roc_curves.png" alt="ROC Curves">
+        </div>
+    </div>
+
+    <h2>7. Business Translation (The Final Output)</h2>
+    <p>Building a great model is only half the battle; translating it to HR is the real victory.</p>
+    
+    <h3>Feature Importance</h3>
+    <p>I extracted what the XGBoost model learned were the biggest drivers of attrition. OverTime, specific Job Roles, Age, and Marital Status dominated the decision-making process.</p>
+    <img src="figures/xgb_feature_importance.png" alt="XGBoost Feature Importance" style="max-width: 600px; display: block; margin: 20px auto;">
+
+    <h3>The Final Deliverables</h3>
+    <p>In Script <code>08_business_recommendations.R</code>, I applied the winning XGBoost model to the 1,233 <em>currently active</em> employees. Anyone who crossed my 10% risk threshold was extracted.</p>
+    <ul>
+        <li><strong>The Hitlist:</strong> I successfully generated <code>attrition_risk_list.csv</code>, flagging exactly 33 active employees as severe attrition risks, complete with their Employee IDs and Departments for immediate HR intervention.</li>
+        <li><strong>Policy Changes:</strong> I generated <code>business_recommendations.md</code>, advising HR to aggressively restructure Overtime policies, review salary bands at the bottom quartile, and introduce retention bonuses for young, unmarried staff.</li>
+    </ul>
+
+    <div class="highlight" style="margin-top: 40px; text-align: center;">
+        <strong>Project Status: Complete and Production Ready.</strong>
+    </div>
+
+</div>
+
+</body>
+</html>

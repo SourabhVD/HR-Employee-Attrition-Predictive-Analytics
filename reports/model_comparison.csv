@@ -1,0 +1,4 @@
+"Model","Accuracy","Sensitivity_Recall","Specificity","Precision","F1_Score","AUC"
+"Logistic Regression",0.8231,0.7708,0.8333,0.4744,0.5873,0.8686
+"Random Forest",0.8912,0.4583,0.9756,0.7857,0.5789,0.8368
+"XGBoost",0.8435,0.7292,0.8659,0.5147,0.6034,0.8725
